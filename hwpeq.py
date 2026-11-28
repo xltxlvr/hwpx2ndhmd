@@ -452,7 +452,7 @@ class P:
                 a = s.operand(up, other=(('d' if up else 'u') in seen))
                 seen.add(kind)
                 sc[kind] = (sc[kind] + ('^' if up else '_') + wrap(a)) if kind in sc else a
-                b0 = '{' + root + '}' if isinstance(root, G) else str(root)   # 그룹에 첨자가 붙을 때만 밑에 괄호
+                b0 = ('{' + root + '}' if not re.fullmatch(r'[A-Za-z0-9]|\\[A-Za-z]+ ?', str(root)) else str(root).rstrip()) if isinstance(root, G) else str(root)   # {a}^2 -> a^2 (한 글자·명령 하나는 괄호가 필요 없다)   # 그룹에 첨자가 붙을 때만 밑에 괄호
                 base = b0
                 for kk in sc:                                       # 나온 차례대로
                     base += ('^' if kk == 'u' else '_') + wrap(sc[kk])
@@ -494,9 +494,14 @@ class P:
                 j = len(out) - 1
                 while j > 0 and out.starts[j] not in s.sp and out.starts[j] not in s.brk: j -= 1     # 공백 또는 9글자 끊김에서 끝
                 j = max(j, 0)
+                if out and isinstance(out[-1], G): j = len(out) - 1       # 바로 앞이 {…} 묶음이면 분자는 그 묶음 하나: x={1}over{n} -> x=\\frac{1}{n}
+                after_frac = False
                 for q in range(len(out) - 1, j - 1, -1):       # left( 처럼 여는 구분자는 분자에 속하지 않는다: left({n}over{d} right) -> \left(\frac{n}{d}\right)
                     if str(out[q]).startswith('\\left') and '\\right' not in str(out[q]): j = q + 1; break
+                    if q < len(out) - 1 and not isinstance(out[q], G) and str(out[q]).startswith(('\\frac{', '\\binom{')) : j = q + 1; after_frac = True; break   # 앞서 끝난 분수는 분자에 끌어들이지 않는다: {a}over{b}+{c}over{d}
+                    if str(out[q]).startswith('\\right'): j = q + 1; break          # 닫는 구분자도 분자에 속하지 않는다: left(A right)={1}over{2} -> \left(A\right)=\frac{1}{2}
                     if str(out[q]).startswith('&') or str(out[q]).strip() == '\\\\': j = q + 1; break     # 칸 나눔(&)·행 나눔(#)은 분자에 속하지 않는다: {a}over{b}&{c}over{d}
+                while j < len(out) - 1 and str(out[j]) in (('=', '<', '>', '+', '-') if after_frac else ('=', '<', '>', '+') if (out and out.starts[j] in s.sp and out.starts[j] not in s.brk) else ('=', '<', '>')): j += 1       # 분자가 등호로 시작할 수는 없다 (right)={1}over{2})
                 num = ''.join(str(x) for x in out[j:]); start0 = out.starts[j] if out else s.i
                 del out[j:]; del out.starts[j:]
                 den = s.run(chunk=True)                        # 분모도 공백 전까지 붙은 것, 단 9글자까지
