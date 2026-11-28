@@ -1,8 +1,8 @@
 # hwpx2ndhmd
 
-한글(HWP) 문서 `.hwpx`를 (ndh)md 로 바꾸는 도구입니다. [ndhmd4tex](https://github.com/xltxlvr/ndhmd4tex)으로 TeX과 PDF를 만드는 작업의 앞단으로 쓰려고 만들었습니다.
+한글(HWP) 문서 `.hwpx`를 (ndh)md 로 바꾸는 도구입니다. [ndhmd4tex](https://github.com/xltxlvr/ndhmd4tex)으로 PDF를 만드는 작업의 앞단으로 쓰려고 만들었습니다.
 
-**버전 0.0.50** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
+**버전 0.0.53** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
 
 ## 하는 일
 
@@ -12,13 +12,13 @@
 - 표는 파이프 표 → grid 표 → tabularray 원문(`tblr`) 순으로 가장 단순한 형식으로 냅니다(`--table`).
 - 문단 스타일은 `:::{환경}`으로, 번호 머리표와 개요 스타일은 헤딩으로 바꿉니다.
 - 글자 서식 중 서체 계열(sans), 굵게, 기울임, 취소선, 밑줄, 강조점은 ndhmd4tex 의 인라인 마크업으로 옮깁니다. 실제로 쓰인 서체만 모은 보고서(`.fonts.md`)도 함께 씁니다.
-- 각주와 미주를 모두 살립니다. 미주는 본문에 `[^en1]{end}` 표지를 남기고, 문서 끝에 모으는 일은 ndhmd4tex(`\endnote`)이 맡습니다.
+- 각주와 미주를 모두 살립니다. 미주는 본문에 `[^en1]{end}` 표지를 남기고, 문서 끝에 모으는 일은 ndhmd4tex(`\endnote`)가 맡습니다.
 
 hwpx 는 zip 안에 XML 이 들어 있는 형식입니다. 이 도구는 그 XML 을 직접 읽으며 한컴오피스는 필요 없습니다. 옛 `.hwp` 형식은 읽지 못합니다.
 
 ## 요구 사항
 
-- Python 3 (0.0.50 는 Python 3.13 에서 시험했습니다)
+- Python 3 (0.0.53 는 Python 3.13 에서 시험했습니다)
 - 표준 라이브러리만으로 동작합니다.
 - [Pillow](https://python-pillow.org/)는 있으면 씁니다. 없어도 24비트 BMP 는 순수 파이썬으로 PNG 로 바꿉니다. 그 밖의 BMP 는 원본 그대로 저장하고 경고합니다(`--no-pillow`로 Pillow 를 쓰지 않게 할 수 있습니다).
 
@@ -44,7 +44,7 @@ python hwpx2ndhmd.py --version
 
 ### 문단 스타일 → 환경
 
-바탕글·본문 같은 기본 스타일이 아닌 문단 스타일은 `:::{환경}` … `:::`으로 감쌉니다. ndhmd4tex 는 환경 이름에 글자(letter)만 허용하므로, 한글 이름은 로마자(국어의 로마자 표기법, 글자 단위)로, 숫자는 로마 숫자로 바꿉니다.
+바탕글·본문 같은 기본 스타일이 아닌 문단 스타일은 `:::{환경}` … `:::`으로 감쌉니다. ndhmd4tex 은 환경 이름에 글자(letter)만 허용하므로, 한글 이름은 로마자(국어의 로마자 표기법, 글자 단위)로, 숫자는 로마 숫자로 바꿉니다.
 
 | 스타일 이름 | 환경 이름 |
 |---|---|
@@ -67,7 +67,7 @@ python hwpx2ndhmd.py --version
 \ifcsname yeonseubmunje\endcsname\else\newenvironment{yeonseubmunje}{}{}\fi % 연습문제
 ```
 
-`.envs.tex`에는 환경마다 원래 스타일의 모양(글자 크기·굵기·색, 정렬, 여백·들여쓰기, 문단 간격, 줄 간격, 테두리·바탕색)을 설명하는 주석과 이를 LaTeX 로 옮길 때 참고할 명령(`\centering`, `\leftskip=…` 등)이 붙습니다. 모양을 재현하는 것이 아니라 환경을 채울 때 참고하라는 조언이며, 값이 한글의 기본값과 같은 항목은 생략됩니다.
+`.envs.tex`에는 환경마다 원래 스타일의 모양(글자 크기·굵기·색, 정렬, 여백·들여쓰기, 문단 간격, 줄 간격, 테두리·바탕색)을 설명하는 주석과 이를 LaTeX 으로 옮길 때 참고할 명령(`\centering`, `\leftskip=…` 등)이 붙습니다. 모양을 재현하는 것이 아니라 환경을 채울 때 참고하라는 조언이며, 값이 한글의 기본값과 같은 항목은 생략됩니다.
 
 `--env-in-preamble`을 주면 이 목록을 front matter 의 `preamble+:`에도 넣고, `--env-input`을 주면 목록 대신 `\input{출력파일.envs.tex}` 한 줄을 넣습니다(대응표 파일을 그대로 불러 쓰므로 환경 모양은 그 파일에서 고치면 됩니다). 중첩된 환경은 바깥·안쪽 모두 `:::`로 냅니다(`::::`는 쓰지 않음).
 
@@ -106,7 +106,7 @@ python hwpx2ndhmd.py --version
 
 - 병합 칸과 그림, 중첩 표가 없는 단순한 표는 파이프 표(첫 줄이 머리)로 냅니다. 셀 안의 `|`는 `\|`로 이스케이프합니다.
 - 긴 표는 표의 마지막 줄 바로 다음 줄에 `{env=long}`을 붙입니다(ndhmd4tex 의 longtable). 한글에 저장된 표 높이는 고정 행 높이·빈 칸이 섞여 있고 쪽을 넘는 표는 첫 쪽 부분만 저장되어 믿을 수 없으므로, **내용만으로 조판했을 때의 높이**를 추정합니다: 열 너비(한글의 칸 너비 비율, 본문 너비를 넘으면 줄임)에 글자 폭을 채워 줄 수를 세고 줄 간격 1.5를 곱합니다. 이 추정 높이가 본문 높이의 0.7배(`--long-table 0.7`) 이상이거나 행이 30개(`--long-table-rows 30`) 이상이면 붙입니다. 쪽의 어디에 놓였는지는 보지 않습니다. 칸 너비를 알 수 없어 높이를 추정하지 못하면 행 수만 봅니다. 각 옵션에 `0`을 주면 그 기준을 끕니다. 자리 표시만 하는 표에는 붙이지 않습니다.
-- **병합 칸이 있는 표**(그림·중첩 표가 없는 것)는 pandoc **grid 표**로 냅니다. ndhmd4tex 가 병합 칸을 `\SetCell[r=,c=]`로 바꿉니다. 칸 안의 글은 낱말 사이 공백에서만 줄을 나누고(ndhmd4tex 가 줄을 공백 하나로 다시 잇기 때문), 칸 너비는 한글 2칸으로 세어 맞춥니다. 첫 행(과 그 행에 걸친 병합)은 머리글(`+===+`)로 둡니다. 열이 12개를 넘거나(`--grid-max-cols`) 칸이 빠지거나 겹쳐 격자를 못 만들면 다음 방식으로 물러납니다. 각주 안의 표는 grid 표를 쓸 수 없어 글만 남깁니다. `--no-grid-tables`로 끌 수 있습니다(`auto`에서는 병합 표가 tblr 로 갑니다).
+- **병합 칸이 있는 표**(그림·중첩 표가 없는 것)는 pandoc **grid 표**로 냅니다. ndhmd4tex 이 병합 칸을 `\SetCell[r=,c=]`로 바꿉니다. 칸 안의 글은 낱말 사이 공백에서만 줄을 나누고(ndhmd4tex 이 줄을 공백 하나로 다시 잇기 때문), 칸 너비는 한글 2칸으로 세어 맞춥니다. 첫 행(과 그 행에 걸친 병합)은 머리글(`+===+`)로 둡니다. 열이 12개를 넘거나(`--grid-max-cols`) 칸이 빠지거나 겹쳐 격자를 못 만들면 다음 방식으로 물러납니다. 각주 안의 표는 grid 표를 쓸 수 없어 글만 남깁니다. `--no-grid-tables`로 끌 수 있습니다(`auto`에서는 병합 표가 tblr 로 갑니다).
 - **`--table {auto,pipe,grid,tblr}`**: 표를 내는 방식입니다. 기본은 `auto`.
   - `auto`: 병합 칸이 없으면 파이프 표, 있으면 grid 표, 그래도 안 되면(그림·중첩 표가 든 표, 열이 많은 표, 격자가 안 맞는 표) tabularray 원문으로 냅니다. 그것마저 실패하면 `<!-- TABLE 3x4: 변환 불가 -->` 자리 표시와 칸 글(`:::{quote}`)을 남깁니다(`--no-cell-text`면 자리만).
   - `pipe`: 파이프 표만. 병합·그림이 있으면 자리 표시. / `grid`: 모든 표를 grid 표로(그림·중첩 표는 자리 표시).
@@ -143,11 +143,11 @@ python hwpx2ndhmd.py --version
 
 #### 서체 보고서
 
-`-o out.md`를 주면 `out.fonts.md`를 함께 씁니다(`--font-report FILE`로 변경). hwpx 의 글꼴 목록에는 쓰지 않는 것이 잔뜩 들어 있으므로, 본문 글자 수를 세어 **실제로 쓰인 서체만** 모읍니다. 서체별 글자 수·글자 종류(한글/영문/한자…)·크기·서식, 쓰인 문단 스타일의 기본 서체와 환경 이름, 수식 글꼴, LaTeX 글꼴 설정 예시가 들어 있습니다. 한글 서식을 LaTeX 로 재현할 때 참고하는 용도입니다.
+`-o out.md`를 주면 `out.fonts.md`를 함께 씁니다(`--font-report FILE`로 변경). hwpx 의 글꼴 목록에는 쓰지 않는 것이 잔뜩 들어 있으므로, 본문 글자 수를 세어 **실제로 쓰인 서체만** 모읍니다. 서체별 글자 수·글자 종류(한글/영문/한자…)·크기·서식, 쓰인 문단 스타일의 기본 서체와 환경 이름, 수식 글꼴, LaTeX 글꼴 설정 예시가 들어 있습니다. 한글 서식을 LaTeX 으로 재현할 때 참고하는 용도입니다.
 
 ### 물결표(∼)
 
-옛 입력기와 한글은 물결표를 수학 기호 `∼`(U+223C)로 찍던 일이 있어서 오래된 문서에 많습니다. 수식이 아닌 글 속의 `∼`는 `\~`로 내고, 쓰였으면 front matter 에 `mappingrule`의 `wavedash: 301C`를 넣어 ndhmd4tex 가 물결표(U+301C)로 내게 합니다. 수식 안의 `∼`는 수식 규칙을 따릅니다.
+옛 입력기와 한글은 물결표를 수학 기호 `∼`(U+223C)로 찍던 일이 있어서 오래된 문서에 많습니다. 수식이 아닌 글 속의 `∼`는 `\~`로 내고, 쓰였으면 front matter 에 `mappingrule`의 `wavedash: 301C`를 넣어 ndhmd4tex 이 물결표(U+301C)로 내게 합니다. 수식 안의 `∼`는 수식 규칙을 따릅니다.
 
 ### 각주와 미주
 
@@ -193,6 +193,17 @@ python hwpx2ndhmd.py --version
 
 쪽 설정은 **재현하지 않고 기록만** 합니다. `--layout`을 주면 `.layout.json`에 구역마다 용지 크기(mm와 원래 HWPUNIT, 용지 이름 추정, 방향), 여백 7종, 쪽 번호 시작값, 각주·미주 모양, 쪽 테두리와, 단 설정(`colPr`), 머리말·꼬리말(적용 쪽과 글), 쪽 번호 표시, 쪽 감추기, 강제 쪽 나눔을 적습니다. 위치는 최상위 문단 번호(모든 구역을 이어 1부터)입니다. `geometry_hint`는 `\geometry{…}` 한 줄 제안일 뿐 어디에도 적용되지 않으며, top·bottom 은 위쪽+머리말, 아래쪽+꼬리말(본문이 시작·끝나는 자리)입니다. 한글은 쪽 나눔 결과를 파일에 저장하지 않으므로 몇 쪽에 무엇이 놓이는지는 알 수 없습니다.
 
+### 판형 넣기 (`--geo`)
+
+쪽 설정은 기본으로 재현하지 않지만, `--geo`를 주면 **첫 구역의 용지 크기와 여백**만 front matter 의 `preamble+:` 맨 앞에 넣습니다. 이것만으로도 PDF 가 원본 hwpx 와 훨씬 비슷해진다는 제안(progress님)에서 나왔습니다. 문서 클래스를 알 수 없으므로 하나를 고르게 합니다.
+
+| `--geo` | 넣는 줄 |
+|---|---|
+| `oblivoir` | `\usepackage{fapapersize}` `\usefapapersize{210mm,297mm,39mm,39mm,45mm,45mm}` (폭, 높이, 왼, 오른, 위, 아래) |
+| `geometry` | `\usepackage{geometry}` `\geometry{paperwidth=210mm,paperheight=297mm,left=39mm,right=39mm,top=45mm,bottom=45mm}` |
+
+값은 `--layout` 기록의 `geometry_hint`와 같습니다: 위는 위쪽+머리말, 아래는 아래쪽+꼬리말 여백입니다. **제본(gutter) 여백은 무시합니다.** 한글의 제본 여백은 쪽 폭을 늘려 잡아야 의미가 있는데, 그렇게 따로 놀면 판면을 잡아먹기 때문입니다(geometry·memoir 에도 제본을 처리하는 방법이 있지만 쓰지 않습니다). 구역이 여럿이어도 첫 구역 값만 쓰고, 단·머리말·쪽 번호는 다루지 않습니다. `--no-preamble`을 함께 주어도 이 줄은 들어갑니다.
+
 ## 옵션
 
 `python hwpx2ndhmd.py -h`로도 볼 수 있습니다.
@@ -211,6 +222,7 @@ python hwpx2ndhmd.py --version
 | `--env-in-preamble` | | `\newenvironment` 목록을 front matter 에도 넣음 |
 | `--env-input` | | front matter 의 `preamble+:`에 `\input{출력파일.envs.tex}` 를 넣음 (경로는 출력 파일 기준) |
 | `--custompkg PKGS` | | `\usepackage{…}`를 더할 패키지(쉼표로 구분) |
+| `--geo oblivoir\|geometry` | | 첫 구역의 용지·여백을 front matter 에 넣음 (`\usefapapersize` 또는 `\geometry`) |
 | `--no-preamble` | | 수식용 front matter 를 넣지 않음 |
 | `--display {auto,none}` | `auto` | 디스플레이 수식 추정 |
 | `--display-style {brackets,dollars}` | `brackets` | `\[ \]` 또는 `$$` |
@@ -254,7 +266,7 @@ python hwpx2ndhmd.py --version
 |---|---|
 | `hwpx2ndhmd.py` | 본체 (명령줄 도구) |
 | `hwpx2tblr.py` | 표 → tabularray 변환기 (`--table tblr`가 불러 씀. [hwpx2tblr](../hwpx2tblr)의 같은 파일이며 단독으로도 돈다) |
-| `tests/` | 시험 (`python3 -m unittest discover -s tests`; ndhmd4tex.py 와 xelatex 가 있으면 조판까지 확인. 환경변수 `NDHMD4TEX`로 위치 지정) |
+| `tests/` | 시험 (`python3 -m unittest discover -s tests`; ndhmd4tex.py 와 xelatex 이 있으면 조판까지 확인. 환경변수 `NDHMD4TEX`으로 위치 지정) |
 | `hwpeq.py` | 한컴 수식 → LaTeX 변환기 (단독으로 `import hwpeq; hwpeq.convert(…)`로도 쓸 수 있음) |
 | `hwpeq_tables.py` | 명령 이름 표 (`gen/gen_tables.py`가 만든 것이라 직접 고치지 않음) |
 | `gen/gen_tables.py` | rhwp 의 `symbols.rs`에서 `hwpeq_tables.py`를 만드는 생성기 (실행에만 `pylatexenc` 필요) |

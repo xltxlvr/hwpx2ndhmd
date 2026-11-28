@@ -6,7 +6,7 @@ hwpx 문서에서 **표만** 추려 tabularray(`tblr` / `longtblr`) 코드로 �
 
 ```
 python hwpx2tblr.py 문서.hwpx                 # 문서.tblr.tex (조각: \input 해서 쓴다)
-python hwpx2tblr.py 문서.hwpx --standalone    # 바로 xelatex 로 컴파일되는 문서
+python hwpx2tblr.py 문서.hwpx --standalone    # 바로 xelatex 으로 컴파일되는 문서
 python hwpx2tblr.py 문서.hwpx --list          # 표 목록(행·열·병합·환경·폭)
 python hwpx2tblr.py 문서.hwpx --only 2,4-5    # 일부만
 python hwpx2tblr.py 문서.hwpx --split         # 표마다 파일 하나 (문서_tblr/table-001.tex …)
@@ -87,14 +87,14 @@ hwpx2ndhmd 가 `--table tblr`(과 `auto`의 마지막 수단)로 이 모듈을 �
 - `build_parser()`: 옵션 기본값을 담은 파서. `parse_args(['x.hwpx'])`로 인자를 얻습니다.
 - `Doc(경로 또는 ZipFile, roots=None)`: 이미 읽어 둔 구역(`roots`)을 넘기면 다시 읽지 않습니다. `doc.colors`(쓴 색), `doc.need`(필요한 패키지), `doc.warn`을 보고 머리글을 만드는 것은 부르는 쪽 몫입니다.
 - `doc.pic_hook`: 표 안의 그림 요소를 받아 LaTeX 글을 돌려주는 함수(없으면 `[그림]`).
-- `doc.sub_env = True`: 안쪽 표를 `subtblr`, `subsubtblr`… 로 냅니다(`doc.sub_names`에 모임; `\NewTblrEnviron{…}` 필요). 바깥 `\end{tblr}`를 첫 `\end{tblr}`로 찾는 도구(ndhmd4tex)를 위한 것입니다.
+- `doc.sub_env = True`: 안쪽 표를 `subtblr`, `subsubtblr`… 로 냅니다(`doc.sub_names`에 모임; `\NewTblrEnviron{…}` 필요). 바깥 `\end{tblr}`를 첫 `\end{tblr}`로 찾는 도구(ndhmd4tex)을 위한 것입니다.
 - `table_tex(doc, tbl 요소, 인자)`: 표 하나를 `\begin{tblr}…\end{tblr}` 문자열로.
 
 ## 시험
 
 ```
 python3 -m unittest discover -s tests -v           # 즉석에서 만든 작은 hwpx 로 변환·컴파일
-python3 tests/check_docs.py 문서1.hwpx 문서2.hwpx   # 실제 문서를 변환하고 xelatex 로 컴파일
+python3 tests/check_docs.py 문서1.hwpx 문서2.hwpx   # 실제 문서를 변환하고 xelatex 으로 컴파일
 ```
 
 수식 변환 규칙의 출처는 `LICENSE.rhwp`, 라이선스는 `LICENSE`(MIT)입니다.

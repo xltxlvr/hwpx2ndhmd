@@ -2,6 +2,21 @@
 
 최신 버전이 위에 옵니다.
 
+## 0.0.53 (2026-11-29)
+
+**바뀜**
+- README 의 "…tex"로 끝나는 낱말(LaTeX·ndhmd4tex·xelatex) 뒤 조사를 "텍"으로 읽는 관례에 맞게 고침(LaTeX 이, ndhmd4tex 으로 등). 동작 변화 없음.
+
+## 0.0.52 (2026-11-29)
+
+**바뀜**
+- `--geo` 와 `--layout` 의 `geometry_hint` 가 제본(gutter) 여백을 왼쪽 여백에 더하지 않고 무시함. 제본 여백이 따로 놀면 판면을 줄이기 때문.
+
+## 0.0.51 (2026-11-29)
+
+**더함**
+- `--geo oblivoir|geometry`: 첫 구역의 용지 크기·여백을 front matter 의 `preamble+:` 맨 앞에 `\usepackage{fapapersize}` `\usefapapersize{…}` 또는 `\usepackage{geometry}` `\geometry{…}` 로 넣음 (progress님 제안). 값은 `--layout` 의 `geometry_hint` 와 같음.
+
 ## 0.0.50 (2026-11-29)
 
 **바뀜**

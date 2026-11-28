@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hwpeq
 
-__version__ = '0.0.50'
+__version__ = '0.0.53'
 
 PN = 'http://www.hancom.co.kr/hwpml/2011/paragraph'
 HN = 'http://www.hancom.co.kr/hwpml/2011/head'
@@ -1311,6 +1311,7 @@ def convert(path, a):
     md = join_eq(md)                               # 맞붙은 수식은 하나로 ($a$$b$ 는 $$ 로 읽히므로)
     md = re.sub('\x01([^\x02]*)\x02', r'$\1$', md)             # 남은 수식 표지를 인라인 $…$ 로
     pre = []
+    if getattr(a, 'geo', None): pre += geo_lines(ctx, a.geo)      # 판형은 맨 앞에
     if a.preamble and '$' in md:          # 수식이 하나라도 있으면 front matter 로 패키지를 불러 둔다
         pre.append('\\usepackage{amsmath,amssymb}')
     for pk in (a.custompkg or '').replace(';', ',').split(','):   # --custompkg "esint,mystyle" -> \usepackage{esint} \usepackage{mystyle}
@@ -1551,6 +1552,25 @@ def env_name(name):
     return ''.join(out) or 'style'
 
 
+def geo_lines(ctx, mode):
+    """--geo: 첫 구역의 판형을 front matter 로 보낼 줄들. mode 는 'oblivoir'(fapapersize) 또는 'geometry'.
+    값은 layout 기록의 geometry_hint 와 같다: 위=위쪽+머리말, 아래=아래쪽+꼬리말. 제본(gutter) 여백은 무시한다."""
+    for root in ctx.roots:
+        for sp in root.iter(p_('secPr')):
+            pg = sp.find(p_('pagePr')); mg = pg.find(p_('margin')) if pg is not None else None
+            if pg is None or mg is None: continue
+            mm = lambda k: int(mg.get(k) or 0) * 25.4 / 7200
+            w, h = int(pg.get('width') or 0) * 25.4 / 7200, int(pg.get('height') or 0) * 25.4 / 7200
+            if w <= 0 or h <= 0: continue
+            v = [round(x, 1) for x in (w, h, mm('left'), mm('right'), mm('top') + mm('header'), mm('bottom') + mm('footer'))]
+            f = lambda x: '%gmm' % x
+            if mode == 'oblivoir':
+                return ['\\usepackage{fapapersize}', '\\usefapapersize{%s}' % ','.join(f(x) for x in v)]
+            return ['\\usepackage{geometry}', '\\geometry{paperwidth=%s,paperheight=%s,left=%s,right=%s,top=%s,bottom=%s}' % tuple(f(x) for x in v)]
+    ctx.warn.append('--geo: 용지·여백 정보(pagePr)를 찾지 못했습니다')
+    return []
+
+
 def layout_info(ctx, src):
     """쪽 설정 정보(재현하지 않고 기록만). 구역(secPr)·단(colPr)·머리말/꼬리말·쪽 번호·쪽 나눔을 모은다.
     위치는 '최상위 문단 번호'(모든 구역을 이어서 1부터)로 적는다."""
@@ -1581,7 +1601,7 @@ def layout_info(ctx, src):
                     if pg is not None:
                         m = d['margins_mm']; lscape = d['orientation'] == 'landscape'
                         d['geometry_hint'] = '\\geometry{paperwidth=%gmm,paperheight=%gmm,left=%gmm,right=%gmm,top=%gmm,bottom=%gmm}' % (
-                            round(d['paper_width_mm'], 1), round(d['paper_height_mm'], 1), round(m['left'] + m['gutter'], 1), m['right'], round(m['top'] + m['header'], 1), round(m['bottom'] + m['footer'], 1))
+                            round(d['paper_width_mm'], 1), round(d['paper_height_mm'], 1), round(m['left'], 1), m['right'], round(m['top'] + m['header'], 1), round(m['bottom'] + m['footer'], 1))
                 st = sp.find(p_('startNum')); vi = sp.find(p_('visibility')); bf = sp.findall(p_('pageBorderFill'))
                 if st is not None: d['start_num'] = attrs(st)
                 if vi is not None: d['visibility'] = attrs(vi)
@@ -1675,6 +1695,8 @@ def main():
     ap.add_argument('--keep-cell-text', action='store_true', default=True)
     ap.add_argument('--no-cell-text', dest='keep_cell_text', action='store_false')
     ap.add_argument('--show-empty-shapes', action='store_true')
+    ap.add_argument('--geo', choices=('oblivoir', 'geometry'), default=None,
+                    help='첫 구역의 용지 크기·여백을 front matter 의 preamble+: 에 넣는다. oblivoir: \\usepackage{fapapersize} \\usefapapersize{폭,높이,왼,오,위,아래}, geometry: \\usepackage{geometry} \\geometry{…} (기본: 넣지 않음)')
     ap.add_argument('--layout', nargs='?', const='', metavar='FILE', help='쪽 설정(용지·여백·단·머리말/꼬리말·쪽 번호·쪽 나눔)을 JSON 으로 기록 (재현은 하지 않음; 기본 파일: 출력파일.layout.json)')
     ap.add_argument('--report', action='store_true')
     a = ap.parse_args()
