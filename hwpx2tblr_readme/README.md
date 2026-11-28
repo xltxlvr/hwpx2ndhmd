@@ -98,3 +98,7 @@ python3 tests/check_docs.py 문서1.hwpx 문서2.hwpx   # 실제 문서를 변�
 ```
 
 수식 변환 규칙의 출처는 `LICENSE.rhwp`, 라이선스는 `LICENSE`(MIT)입니다.
+
+## 감사
+
+개발 과정에서 대화에 응해주신 progress님께 감사드립니다. 특별히 많은 특이사례(edge cases)를 포함한 예제를 제공해주셔서 스크립트의 완성도를 크게 높일 수 있었습니다.

@@ -11,7 +11,7 @@
 import sys, os, re, json, zipfile, argparse, collections, math, posixpath, unicodedata
 import xml.etree.ElementTree as ET
 
-__version__ = '0.0.20'
+__version__ = '0.0.21'
 
 PN = 'http://www.hancom.co.kr/hwpml/2011/paragraph'
 HN = 'http://www.hancom.co.kr/hwpml/2011/head'
@@ -167,10 +167,12 @@ def tex_escape(s):
 
 
 def eq_tex(doc, script):
+    if not (script or '').strip(): return ''
     doc.need.update(('amsmath', 'amssymb'))
     if hwpeq is not None:
         try:
             m = hwpeq.convert(script or '')
+            if not m.strip(): return ''                                    # 빈 수식 개체는 $$ 가 되어 표시수식을 열어 버리므로 버린다
             if '\\\\' in m and '\\begin' not in m:                    # 수식 안의 줄바꿈(#)은 칸 안의 줄바꿈으로: 줄마다 따로 수식
                 ps = [re.sub(r'^(?:\\,|\\ |\s)+', '', x).strip() for x in m.split('\\\\')]
                 return r' \par '.join('$%s$' % x for x in ps if x)
@@ -260,6 +262,8 @@ def cell_tex(doc, tc, a):
     for s in paras:                                   # 빈 문단은 한 줄 띄움으로
         if not text: text = s; continue
         text += r' \par ' + s
+    text = re.sub(r'(\\[A-Za-z]+)?(?<!\\)\$\$(?=([A-Za-z])?)',          # 맞붙은 수식 $a$$b$ 는 $$ (표시수식)로 읽히므로 하나로 잇는다
+                  lambda m: (m.group(1) + (' ' if m.group(2) else '')) if m.group(1) else '', text)
     ps = re.split(r'\s*\\par(?![A-Za-z])\s*', text)                     # 칸 안의 줄바꿈은 \\ (\par 는 칸 폭을 넓혀 열 정렬을 해친다)
     if len(ps) > 1:
         while ps and not ps[-1].strip(): ps.pop()                       # 끝의 빈 줄은 버린다

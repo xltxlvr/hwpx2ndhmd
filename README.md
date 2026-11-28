@@ -1,24 +1,24 @@
 # hwpx2ndhmd
 
-한글(HWP) 문서 `.hwpx`를 (ndh)md 로 바꾸는 도구입니다. [ndhmd4tex](https://github.com/xltxlvr/ndhmd4tex)로 PDF를 만드는 작업의 앞단으로 쓰려고 만들었습니다.
+한글(HWP) 문서 `.hwpx`를 (ndh)md 로 바꾸는 도구입니다. [ndhmd4tex](https://github.com/xltxlvr/ndhmd4tex)으로 TeX과 PDF를 만드는 작업의 앞단으로 쓰려고 만들었습니다.
 
-**버전 0.0.10** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
+**버전 0.0.50** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
 
 ## 하는 일
 
 - 레이아웃(쪽 설정, 글꼴, 줄 간격 등)은 **무시**하고 **글과 수식은 보존**합니다.
-- 수식은 한컴 수식 스크립트를 LaTeX 로 바꿉니다. 중괄호는 꼭 필요한 곳에만 씁니다. 한컴 수식이 거의 다 인라인으로 쓰여 있으므로, 디스플레이 수식은 구조를 보고 추정합니다.
+- 수식은 한컴 수식 스크립트를 LaTeX 으로 바꿉니다. 중괄호는 꼭 필요한 곳에만 씁니다. 한컴 수식이 거의 다 인라인으로 쓰여 있으므로, 디스플레이 수식은 구조를 보고 추정합니다.
 - 그림은 파일로 꺼내(BMP 는 PNG 로 변환) ndhmd 그림 문법으로 낼 자리를 표시합니다.
 - 표는 파이프 표 → grid 표 → tabularray 원문(`tblr`) 순으로 가장 단순한 형식으로 냅니다(`--table`).
 - 문단 스타일은 `:::{환경}`으로, 번호 머리표와 개요 스타일은 헤딩으로 바꿉니다.
 - 글자 서식 중 서체 계열(sans), 굵게, 기울임, 취소선, 밑줄, 강조점은 ndhmd4tex 의 인라인 마크업으로 옮깁니다. 실제로 쓰인 서체만 모은 보고서(`.fonts.md`)도 함께 씁니다.
-- 각주와 미주를 모두 살립니다. 미주는 본문에 `[^en1]{end}` 표지를 남기고, 문서 끝에 모으는 일은 ndhmd4tex(`\endnote`)가 맡습니다.
+- 각주와 미주를 모두 살립니다. 미주는 본문에 `[^en1]{end}` 표지를 남기고, 문서 끝에 모으는 일은 ndhmd4tex(`\endnote`)이 맡습니다.
 
 hwpx 는 zip 안에 XML 이 들어 있는 형식입니다. 이 도구는 그 XML 을 직접 읽으며 한컴오피스는 필요 없습니다. 옛 `.hwp` 형식은 읽지 못합니다.
 
 ## 요구 사항
 
-- Python 3 (0.0.10 은 Python 3.13 에서 시험했습니다)
+- Python 3 (0.0.50 는 Python 3.13 에서 시험했습니다)
 - 표준 라이브러리만으로 동작합니다.
 - [Pillow](https://python-pillow.org/)는 있으면 씁니다. 없어도 24비트 BMP 는 순수 파이썬으로 PNG 로 바꿉니다. 그 밖의 BMP 는 원본 그대로 저장하고 경고합니다(`--no-pillow`로 Pillow 를 쓰지 않게 할 수 있습니다).
 
@@ -111,7 +111,7 @@ python hwpx2ndhmd.py --version
   - `auto`: 병합 칸이 없으면 파이프 표, 있으면 grid 표, 그래도 안 되면(그림·중첩 표가 든 표, 열이 많은 표, 격자가 안 맞는 표) tabularray 원문으로 냅니다. 그것마저 실패하면 `<!-- TABLE 3x4: 변환 불가 -->` 자리 표시와 칸 글(`:::{quote}`)을 남깁니다(`--no-cell-text`면 자리만).
   - `pipe`: 파이프 표만. 병합·그림이 있으면 자리 표시. / `grid`: 모든 표를 grid 표로(그림·중첩 표는 자리 표시).
   - `tblr`: **모든 표**를 tabularray(`tblr`/`longtblr`) 원문으로 냅니다. 테두리·바탕색·칸 너비(`X` 열과 `width=`)·정렬·머리글 행(longtblr)·표 안의 그림과 안쪽 표까지 옮기므로 서식이 중요한 표에 쓰십시오. 명시해야만 쓰이며, `auto`에서는 다른 방식이 안 될 때만 씁니다.
-  - tblr 표는 ndhmd4tex 가 원문 그대로 통과시키는 `\begin{tblr}…\end{tblr}` 덩어리입니다. 그래서 ndhmd 마크업은 안 되고, 칸 안의 수식은 이미 LaTeX 로 변환되어 있으며, ndhmd4tex 의 기호 치환(`mappingrule`)도 적용되지 않습니다. 이를 hwpx2tblr 가 대신 합니다: `∼`(U+223C)는 물결표(U+301C)로, 곧은 따옴표는 굽은 따옴표로 바꿉니다(`--tblr-args=--no-wavedash`로 끔). 안쪽 표는 `subtblr`(front matter 에 `\NewTblrEnviron{subtblr}`)로 냅니다. ndhmd4tex 가 `\begin{tblr}`…`\end{tblr}`를 첫 `\end{tblr}`에서 끊기 때문입니다. tblr 표를 쓰면 front matter 의 `preamble+`에 `tabularray`, `xcolor`, 표에 쓴 색(`\providecolor`), 필요한 패키지가 들어갑니다.
+  - tblr 표는 ndhmd4tex 이 원문 그대로 통과시키는 `\begin{tblr}…\end{tblr}` 덩어리입니다. 그래서 ndhmd 마크업은 안 되고, 칸 안의 수식은 이미 LaTeX 으로 변환되어 있으며, ndhmd4tex 의 기호 치환(`mappingrule`)도 적용되지 않습니다. 이를 hwpx2tblr 가 대신 합니다: `∼`(U+223C)는 물결표(U+301C)로, 곧은 따옴표는 굽은 따옴표로 바꿉니다(`--tblr-args=--no-wavedash`로 끔). 안쪽 표는 `subtblr`(front matter 에 `\NewTblrEnviron{subtblr}`)로 냅니다. ndhmd4tex 이 `\begin{tblr}`…`\end{tblr}`를 첫 `\end{tblr}`에서 끊기 때문입니다. tblr 표를 쓰면 front matter 의 `preamble+`에 `tabularray`, `xcolor`, 표에 쓴 색(`\providecolor`), 필요한 패키지가 들어갑니다.
   - 표 안의 그림은 파일로 꺼내 `\includegraphics[width=…,height=…,keepaspectratio]`로 냅니다(graphicx 자동 추가). 크기는 한글에 기록된 표시 크기에 표가 본문 너비에 맞춰 줄어든 비율을 곱한 값이고, 너비는 칸 너비를 넘지 않습니다. 파일을 꺼낼 수 없으면 `[그림]`. 표 안의 각주는 괄호 글로 풀어 씁니다. 각주 안에서는 tblr 을 쓸 수 없습니다.
   - `--tblr-args="…"`로 [hwpx2tblr](../hwpx2tblr/README.md)의 옵션을 넘길 수 있습니다(예: `--tblr-args="--colspec linewidth --no-fills"`). 옵션이 한 낱말뿐이면 `--tblr-args=--no-wavedash`처럼 `=`로 붙여야 합니다. 긴 표(`--long-table`, `--long-table-rows`)는 이 도구의 기준을 그대로 따릅니다.
   - 수식 속의 `|`는 `\vert`로 바꿔 파이프·grid 표의 칸 가름과 헷갈리지 않게 합니다. 칸 안의 수식은 줄을 나누지 않습니다.
@@ -153,7 +153,7 @@ python hwpx2ndhmd.py --version
 
 - **각주**는 pandoc 방식입니다. 본문에는 `[^번호]`, 정의는 그 문단 바로 뒤에 `[^번호]: 글`로 냅니다. ndhmd4tex 의 각주는 여러 줄을 받지만 **빈 줄은 각주의 끝**으로 읽으므로, 한글 각주 안의 문단은 줄로 나누어 이어지는 줄을 네 칸 들여쓰고, 문단 경계마다 줄 끝에 `\\`를 답니다(`[^3]: 첫 문단 \\` 다음 줄 `    둘째 문단`). 각주 안의 인용 환경은 `:::{quote}`로 내고(`quotation`은 `quote`로), 그 안의 문단도 빈 줄 없이 `\\`로 잇습니다. 각주 안의 그림은 떠다니는 figure 가 될 수 없어 별행 한 줄의 `\includegraphics[width=…]{파일}`로 냅니다(graphicx 필요, front matter 에 자동 추가). 각주 안의 표는 행마다 한 문단의 글(칸은 ` / `로 이음)로 바꿉니다(아래 "알려진 한계"). 미주(`[^en1]: …`)도 같습니다. 번호는 한글의 각주 번호를 그대로 씁니다. `--footnotes inline`은 `^[글]`, `--footnotes drop`은 버립니다.
 - **`--notes-at-end`**: 각주 마크업이 말썽이면 쓰십시오. 본문에는 `(각주 3)`·`(미주 1)` 같은 평문 자리표시만 두고, `--endnote-break`(기본 `\\newpage`) 다음에 `(각주 3) 글` 꼴의 평문단으로 모두 모읍니다. 여러 문단 각주는 `(각주 3)` 문단 뒤에 이어지는 문단으로 냅니다. `--footnotes`·`--endnotes`는 무시하며 front matter 의 미주 설정도 넣지 않습니다.
-- **미주**는 각주처럼 본문에 `[^en1]{end}` 를 두고, 정의 `[^en1]: …` 는 그 문단 바로 뒤에 냅니다(이름은 한글의 미주 번호 앞에 `en`을 붙인 것). 미주가 하나라도 있으면 front matter 에 아래 설정을 자동으로 넣습니다. 그러면 ndhmd4tex 가 `{end}` 를 `\endnote{…}` 로 바꾸고 문서 끝에 `\theendnotes` 로 모읍니다. 미주 번호 옆의 아주 작은 장식 그림(폭 약 0.8 cm 이하)은 뺍니다.
+- **미주**는 각주처럼 본문에 `[^en1]{end}` 를 두고, 정의 `[^en1]: …` 는 그 문단 바로 뒤에 냅니다(이름은 한글의 미주 번호 앞에 `en`을 붙인 것). 미주가 하나라도 있으면 front matter 에 아래 설정을 자동으로 넣습니다. 그러면 ndhmd4tex 이 `{end}` 를 `\endnote{…}` 로 바꾸고 문서 끝에 `\theendnotes` 로 모읍니다. 미주 번호 옆의 아주 작은 장식 그림(폭 약 0.8 cm 이하)은 뺍니다.
 
   ```yaml
   mappingrule: |
@@ -182,7 +182,11 @@ python hwpx2ndhmd.py --version
 - **각주·미주 안에는 표를 둘 수 없습니다.** 각주 안의 표는 행마다 한 문단의 글로 바꾸므로 표 모양은 사라집니다(칸은 ` / `로 이음). 필요하면 그 부분을 직접 고쳐 쓰십시오.
 - **각주·미주 안의 문단은 빈 줄로 나눌 수 없습니다.** 문단 경계는 `\\`(줄바꿈)로 나타내므로 문단 사이 간격이나 들여쓰기는 사라집니다.
 - **각주·미주 안의 인용문은 `quote`만 됩니다.** 글상자 같은 것이 각주 안에 있으면 `quote`로 냅니다. 문단이 여럿이어도 `quotation`을 쓰지 않습니다(ndhmd4tex 의 `footnote_envs` 에 `quotation`을 넣으면 고쳐 쓸 수 있습니다).
-- **WMF·EMF 그림은 LaTeX 가 읽지 못합니다.** [Inkscape](https://inkscape.org/)를 찾을 수 있으면(`--inkscape 경로`, PATH, Windows 설치 위치) 명령행으로 PNG 로 바꿉니다. Inkscape 가 없거나 실패하면 ImageMagick 7 의 `magick` 으로 시도합니다(`convert` 는 쓰지 않습니다. Windows 에서는 해상도가 낮게 나오고 `-density` 도 효과가 없다는 보고가 있습니다). 둘 다 안 되면 원본은 그대로 저장하고, 본문의 삽입 명령은 `<!-- ![…](image2.wmf){…} -->` 로 주석을 걸어 자리만 남깁니다(PNG 로 바꾼 뒤 주석을 풀면 됩니다). 표 칸 속 그림은 같은 크기의 `[그림 파일이름]` 테두리 상자가 됩니다. wmf 안의 글자는 Inkscape 에 그 글꼴이 없으면 모양이 달라질 수 있습니다.
+- **WMF·EMF 그림은 LaTeX 이 읽지 못합니다.** 그래서 PNG 로 바꾸려고 시도하며, 먼저 [Inkscape](https://inkscape.org/)를 명령행으로 부르고(`--inkscape 경로`, PATH, Windows 설치 위치 순으로 찾습니다), 안 되면 ImageMagick 7 의 `magick` 으로 시도합니다(`convert` 는 쓰지 않습니다). 둘 다 안 되면 원본은 그대로 저장하고, 본문의 삽입 명령은 `<!-- ![…](image2.wmf){…} -->` 로 주석을 걸어 자리만 남깁니다(PNG 로 바꾼 뒤 주석을 풀면 됩니다). 표 칸 속 그림은 같은 크기의 `[그림 파일이름]` 테두리 상자가 됩니다.
+  - **Windows** 의 ImageMagick 은 WMF 를 처리할 수 있어서, 설치되어 있으면 별도 설정 없이 변환됩니다. Windows 에서도 Inkscape 를 쓸 수 있습니다.
+  - **macOS·Linux** 의 ImageMagick 은 보통 WMF 를 처리하지 못합니다. Inkscape 를 설치하고 `--inkscape 경로` 로 알려 주세요(예: `--inkscape /usr/bin/inkscape`, macOS 는 `/Applications/Inkscape.app/Contents/MacOS/inkscape`). PATH 에 있으면 생략해도 찾습니다.
+  - **해상도는 만족스럽지 않을 수 있습니다.** WMF 는 원래 벡터 그림이지만 변환 방법에 따라 해상도가 낮게 나올 수 있고, ImageMagick 의 `-density` 로도 눈에 띄게 나아지지 않았다는 보고가 있습니다. 해상도가 중요하면 Inkscape 를 쓰거나 원본 그림을 따로 PNG·SVG·PDF 로 내보내 바꿔 넣으세요.
+  - wmf 안의 글자는 Inkscape 에 그 글꼴이 없으면 모양이 달라질 수 있습니다.
 - **BMP 그림은 컴파일 엔진에 따라 넣을 수 없습니다.** 변환기는 BMP 를 PNG 로 바꿔 저장하지만, Pillow 가 없고 24비트 압축 없는 BMP 가 아니면 원본 BMP 를 그대로 저장하고 경고를 냅니다. 그런 그림이 있으면 Pillow 를 설치하고 다시 변환하세요.
 
 ## 쪽 설정 기록 (`--layout`)
@@ -275,4 +279,5 @@ python hwpx2ndhmd.py --version
 ## 감사와 라이선스
 
 - 한컴 수식의 명령 이름 표, 토큰 분리와 첨자·`over` 규칙은 [rhwp](https://github.com/edwardkim/rhwp)(MIT License, Copyright (c) 2025-2026 Edward Kim)를 참고하거나 가져왔습니다. 라이선스 전문은 `LICENSE.rhwp`에 있습니다.
+- 개발 과정에서 대화에 응해주신 progress님께 감사드립니다. 특별히 많은 특이사례(edge cases)를 포함한 예제를 제공해주셔서 스크립트의 완성도를 크게 높일 수 있었습니다.
 - 이 저장소는 MIT 라이선스입니다(`LICENSE`).

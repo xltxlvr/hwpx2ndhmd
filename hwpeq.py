@@ -26,7 +26,7 @@ FONTS = {'rm': 'rm', 'it': 'it', 'bold': 'bold'}
 STD_FUNC = {'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'coth', 'log',
             'ln', 'lg', 'exp', 'det', 'dim', 'ker', 'hom', 'arg', 'deg', 'gcd', 'max', 'min', 'sup', 'inf', 'lim',
             'limsup', 'liminf', 'Pr'}
-GLUE = ['sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'min', 'overrightarrow',
+GLUE = ['partial', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'min', 'overrightarrow',
         'overleftarrow', 'widehat', 'widetilde', 'overline', 'underline', 'bar', 'vec', 'dyad', 'hat', 'tilde', 'dot', 'ddot',
         'acute', 'grave', 'check', 'breve', 'leq', 'geq', 'neq', 'triangle', 'angle', 'cap', 'cup', 'cdots', 'ldots', 'vdots', 'ddots']
 MATHSYM = {
@@ -83,6 +83,7 @@ SYMKEYS = sorted({k for t in ORDER for k in T[t] if not k[0].isalpha()}, key=lam
 
 def lookup(cmd):
     """rhwp lookup_symbol 과 같은 순서: 정확히 일치 -> 전부 대문자인 그리스 -> 대문자 재시도(그리스·화살표 제외)."""
+    if cmd in ('lamda', 'Lamda'): cmd = {'lamda': 'lambda', 'Lamda': 'Lambda'}[cmd]   # 흔한 철자 오류. 한글 수식 편집기는 모르는 낱말이지만 의도는 분명함
     for t in ORDER:
         if cmd in T[t]:
             return T[t][cmd]
@@ -216,6 +217,11 @@ def tokenize(src):
                     if w[:k].lower() in GLUE or is_greek(w[:k]):
                         toks.append(('cmd', w[:k])); w = w[k:]; done = True; break
                 if done: continue
+                ix = lw.find('partial', 1)
+                if ix > 0:                                        # ypartialx 처럼 변수 뒤에 partial 이 붙은 경우
+                    toks.append(('id', w[:ix])); w = w[ix:]; continue
+                if lw.startswith('in') and re.fullmatch(r'in[A-Z]{1,2}', w):   # muinD, ainb 처럼 \in 뒤에 집합 기호가 붙은 경우
+                    toks.append(('cmd', 'in')); w = w[2:]; continue
                 toks.append(('id', w)); break
             continue
         if c in GREEK_U:                                        # 글자로 들어온 그리스 문자 τ σ Σ … -> 같은 이름의 수식 명령
@@ -415,7 +421,7 @@ class P:
         while True:
             k, v = s.peek()
             if k is None: break
-            if (k, v) in (('ch', '}'), ('ch', ']'), ('ch', ')'), ('ch', '`'), ('ch', '~')): break
+            if (k, v) in (('ch', '}'), ('ch', ']'), ('ch', ')'), ('ch', '`'), ('ch', '~'), ('ch', '&'), ('ch', '#')): break   # & # 는 행렬의 칸·행 나눔
             if items and s.i in s.sp: break
             if k == 'cmd' and v.upper() in ('RIGHT', 'OVER', 'ATOP', 'CHOOSE', 'OF'): break
             is_up = (k, v) == ('ch', '^') or (k == 'cmd' and v.upper() == 'SUP')
@@ -434,16 +440,22 @@ class P:
 
     def script(s, base):
         seen = set()                                                # 이 밑에 이미 붙은 첨자 종류
+        sc = {}                                                     # 종류별 첨자. 같은 종류가 또 오면 앞 첨자의 첨자로 겹친다 (p_{n}_{k} -> p_{n_k})
+        wrap = lambda x: x if re.fullmatch(r'[A-Za-z0-9]', x) else '{' + tstrip(x) + '}'   # 명령(\infty 등)도 묶는다: 뒤 글자와 붙어 \inftya 가 되는 것을 막음
+        root = base
         while True:
             k, v = s.peek()
             if (k, v) in (('ch', '^'), ('ch', '_')) or (k == 'cmd' and v.upper() in ('SUB', 'SUP')):
                 s.i += 1
                 up = v == '^' or v.upper() == 'SUP'
+                kind = 'u' if up else 'd'
                 a = s.operand(up, other=(('d' if up else 'u') in seen))
-                seen.add('u' if up else 'd')
-                if isinstance(base, G): base = '{' + base + '}'    # 그룹에 첨자가 붙을 때만 밑에 괄호
-                a = a if re.fullmatch(r'[A-Za-z0-9]', a) or re.fullmatch(r'\\[A-Za-z]+ ?', a) else '{' + a + '}'
-                base = str(base) + ('^' if up else '_') + a
+                seen.add(kind)
+                sc[kind] = (sc[kind] + ('^' if up else '_') + wrap(a)) if kind in sc else a
+                b0 = '{' + root + '}' if isinstance(root, G) else str(root)   # 그룹에 첨자가 붙을 때만 밑에 괄호
+                base = b0
+                for kk in sc:                                       # 나온 차례대로
+                    base += ('^' if kk == 'u' else '_') + wrap(sc[kk])
             else:
                 return base
 
@@ -484,6 +496,7 @@ class P:
                 j = max(j, 0)
                 for q in range(len(out) - 1, j - 1, -1):       # left( 처럼 여는 구분자는 분자에 속하지 않는다: left({n}over{d} right) -> \left(\frac{n}{d}\right)
                     if str(out[q]).startswith('\\left') and '\\right' not in str(out[q]): j = q + 1; break
+                    if str(out[q]).startswith('&') or str(out[q]).strip() == '\\\\': j = q + 1; break     # 칸 나눔(&)·행 나눔(#)은 분자에 속하지 않는다: {a}over{b}&{c}over{d}
                 num = ''.join(str(x) for x in out[j:]); start0 = out.starts[j] if out else s.i
                 del out[j:]; del out.starts[j:]
                 den = s.run(chunk=True)                        # 분모도 공백 전까지 붙은 것, 단 9글자까지

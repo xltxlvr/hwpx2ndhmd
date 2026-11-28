@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hwpeq
 
-__version__ = '0.0.40'
+__version__ = '0.0.50'
 
 PN = 'http://www.hancom.co.kr/hwpml/2011/paragraph'
 HN = 'http://www.hancom.co.kr/hwpml/2011/head'
@@ -583,6 +583,7 @@ def para_parts(ctx, p):
                     elif ct == 'lineBreak': buf.append('  \n')
                     buf.append(c.tail or '')
                 s_t = ''.join(buf).replace('$', '\\$').replace('%', '\\%')      # ndhmd4tex 는 $…$ 를 수식으로 묶고 % 는 TeX 주석이므로 글 속의 $ 와 % 는 늘 이스케이프
+                s_t = re.sub(r'\{\{+|\}\}+', lambda m: m.group().replace('{', '\\{').replace('}', '\\}'), s_t)      # 글 속의 {{ … }} 는 ndhmd4tex 의 트랜스클루전 문법과 겹치므로 이스케이프
                 if '\u223c' in s_t:                      # 옛 입력기가 물결표로 찍던 ∼(U+223C): 글 속에서는 \~ 로 내고 mappingrule wavedash 로 물결표를 만든다
                     s_t = s_t.replace('\u223c', '\\~'); ctx.used_wavedash = True
                 t(ctx.mark(p, run, s_t))
@@ -611,7 +612,10 @@ def para_parts(ctx, p):
                             t('[^%s]' % label)
                             ctx.pending_notes.append((label, footnote_paras(ctx, c)))
             elif tag == 'equation':
-                t('\x01' + eq_latex(ch.find(p_('script')).text or '') + '\x02'); ctx.stats['eq'] += 1
+                lx = eq_latex(ch.find(p_('script')).text or '') if ch.find(p_('script')) is not None else ''
+                if lx.strip():
+                    t('\x01' + lx + '\x02'); ctx.stats['eq'] += 1
+                else: ctx.stats['eq_empty'] += 1                     # 빈 수식 개체는 $$ 가 되어 표시수식을 열어 버리므로 버린다
             elif tag == 'pic':
                 o = ch.find(p_('orgSz'))
                 if ctx.in_note and o is not None and int(o.get('width') or 0) <= 2400 and int(o.get('height') or 0) <= 1500:
@@ -720,13 +724,19 @@ def _wrap(text, width):
 MATH_MARK = re.compile('\x01([^\x02]*)\x02')
 
 
+def join_eq(s):
+    """맞붙은 수식 둘을 하나로 잇는다. 앞이 \\in 같은 명령으로 끝나고 뒤가 글자로 시작하면 \\inG 가 되므로 공백을 둔다"""
+    return re.sub('(\\\\[A-Za-z]+)?\x02\x01(?=([A-Za-z])?)',
+                  lambda m: (m.group(1) + (' ' if m.group(2) else '')) if m.group(1) else '', s)
+
+
 def cell_math(p, protect_space=False):
     """칸 글 속의 수식 표지를 $…$ 로 바꾼다. 수식 안의 | 는 \\vert 로 (칸 가름으로 읽히지 않게),
     protect_space 면 수식 안의 공백을 \x00 으로 (줄바꿈이 수식을 가르지 않게)"""
     def f(m):
         b = re.sub(r'(?<!\\)\|', r'\\vert ', m.group(1))
         return '$' + (b.replace(' ', '\x00') if protect_space else b) + '$'
-    return MATH_MARK.sub(f, p.replace('\x02\x01', ''))
+    return MATH_MARK.sub(f, join_eq(p))
 
 
 def grid_table(ctx, t, rows):
@@ -1298,7 +1308,7 @@ def convert(path, a):
     md = re.sub(r'\n{3,}', '\n\n', '\n\n'.join(x for x in out)).strip() + '\n'
     md = split_links(md)
     md = render_marks(md, ctx)
-    md = md.replace('\x02\x01', '')                               # 맞붙은 수식은 하나로 ($a$$b$ 는 $$ 로 읽히므로)
+    md = join_eq(md)                               # 맞붙은 수식은 하나로 ($a$$b$ 는 $$ 로 읽히므로)
     md = re.sub('\x01([^\x02]*)\x02', r'$\1$', md)             # 남은 수식 표지를 인라인 $…$ 로
     pre = []
     if a.preamble and '$' in md:          # 수식이 하나라도 있으면 front matter 로 패키지를 불러 둔다
@@ -1610,7 +1620,7 @@ def main():
     ap.add_argument('--image-max', type=float, default=0.75, help='auto 일 때 폭 상한 (기본 0.75)')
     ap.add_argument('--image-dir', default='.', help='그림을 저장할 폴더 (출력 파일 기준 상대 경로, 기본 같은 폴더)')
     ap.add_argument('--image-prefix', default='', help='그림 파일 이름 앞에 붙일 글 (예: ch1-)')
-    ap.add_argument('--inkscape', metavar='경로', default='', help='WMF·EMF 를 PNG 로 바꿀 Inkscape 실행 파일 (기본: PATH 와 Windows 설치 위치에서 찾아, 있으면 씀. 없으면 삽입 명령을 주석으로 막음)')
+    ap.add_argument('--inkscape', metavar='경로', default='', help='WMF·EMF 를 PNG 로 바꿀 Inkscape 실행 파일 (기본: PATH 와 Windows 설치 위치에서 찾아, 있으면 씀. 없으면 삽입 명령을 주석으로 막음. macOS·Linux 의 ImageMagick 은 보통 WMF 를 못 읽으므로 Inkscape 를 설치하고 이 옵션으로 경로를 줄 것. 해상도는 만족스럽지 않을 수 있음)')
     ap.add_argument('--no-inkscape', action='store_true', help='Inkscape 가 있어도 WMF·EMF 변환에 쓰지 않는다')
     ap.add_argument('--imagemagick', metavar='경로', default='', help='WMF·EMF 를 PNG 로 바꿀 ImageMagick 7 의 magick 실행 파일 (Inkscape 가 없거나 실패했을 때 씀. 기본: PATH 와 Windows 설치 위치에서 찾음. convert 는 쓰지 않음)')
     ap.add_argument('--no-imagemagick', action='store_true', help='ImageMagick 이 있어도 WMF·EMF 변환에 쓰지 않는다')
