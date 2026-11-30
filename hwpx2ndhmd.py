@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hwpeq
 
-__version__ = '0.0.58'
+__version__ = '0.0.60'
 
 PN = 'http://www.hancom.co.kr/hwpml/2011/paragraph'
 HN = 'http://www.hancom.co.kr/hwpml/2011/head'
@@ -431,6 +431,23 @@ def inkscape_to_png(ctx, raw, ext, out_png):
     return ok
 
 
+def inkscape_to_pdf(ctx, raw, ext, out_pdf):
+    """WMF/EMF/SVG 를 Inkscape 로 벡터 PDF 로 바꾼다 (xelatex 가 \\includegraphics 로 바로 읽는다). 성공하면 True."""
+    exe = find_inkscape(ctx)
+    if not exe: return False
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as td:
+        src = os.path.join(td, 'in' + ext); open(src, 'wb').write(raw)
+        try:
+            r = subprocess.run([exe, src, '--export-type=pdf', '--export-filename=' + out_pdf],
+                               capture_output=True, text=True, timeout=ctx.a.inkscape_timeout)
+        except Exception as e:
+            ctx.warn.append('Inkscape 로 %s 를 PDF 로 바꾸지 못했습니다: %s' % (ext, e)); return False
+    ok = r.returncode == 0 and os.path.isfile(out_pdf) and os.path.getsize(out_pdf) > 0
+    if not ok: ctx.warn.append('Inkscape 가 %s 를 PDF 로 바꾸지 못했습니다: %s' % (ext, (r.stderr or r.stdout or '').strip().splitlines()[-1:] or r.returncode))
+    return ok
+
+
 def find_magick(ctx):
     """ImageMagick 7 의 magick 실행 파일(없으면 None). convert 는 Windows 의 다른 프로그램과 겹치므로 쓰지 않는다."""
     if hasattr(ctx, '_magick'): return ctx._magick
@@ -486,7 +503,9 @@ def save_image(ctx, pic, ref):
     except ImportError:
         Image = None
     fn = None; how = ''
-    if Image is not None:
+    if ext in ('.wmf', '.emf', '.svg') and not frac and ctx.a.metafile_format == 'pdf' and inkscape_to_pdf(ctx, raw, ext, os.path.join(outdir, name + '.pdf')):
+        fn = name + '.pdf'; how = 'Inkscape(PDF)'; ctx.stats['img_inkscape'] += 1; ctx.stats['img_pdf'] += 1
+    if Image is not None and fn is None and ext != '.svg':
         try:
             im = Image.open(io.BytesIO(raw)); im.load()
             crop = (round(frac[0] * im.width), round(frac[1] * im.height), round(frac[2] * im.width), round(frac[3] * im.height)) if frac else None
@@ -501,7 +520,7 @@ def save_image(ctx, pic, ref):
                 fn = name + '.png'; im.save(os.path.join(outdir, fn), optimize=True); how = 'Pillow'
         except Exception as e:
             ctx.warn.append('그림 %s(%s) 를 Pillow 로 열지 못했습니다: %s' % (ref, ext, e))
-    tool = metafile_to_png(ctx, raw, ext, os.path.join(outdir, name + '.png')) if fn is None and ext in ('.wmf', '.emf') else None
+    tool = metafile_to_png(ctx, raw, ext, os.path.join(outdir, name + '.png')) if fn is None and ext in ('.wmf', '.emf', '.svg') else None
     if tool:
         fn = name + '.png'; how = tool; ctx.stats['img_inkscape' if tool == 'Inkscape' else 'img_magick'] += 1
         if Image is not None and frac:                                  # 잘라내기는 만들어진 PNG 에 적용
@@ -518,7 +537,7 @@ def save_image(ctx, pic, ref):
             if frac: ctx.warn.append('그림 %s: Pillow 가 없어 잘라내기를 적용하지 못했습니다 (원본 그대로 저장).' % ref)
         else:
             fn = name + ext; open(os.path.join(outdir, fn), 'wb').write(raw); ctx.stats['img_raw'] += 1
-            ctx.warn.append('그림 %s(%s) 는 PNG 로 바꾸지 못해 원본 그대로 저장했습니다%s.' % (ref, ext, ' — 삽입 명령은 주석으로 막아 두었으니 PNG 로 바꾼 뒤 주석을 푸세요 (Inkscape·LibreOffice 로 바꿀 수 있습니다)' if ext in ('.wmf', '.emf') else ' (Pillow 를 설치하면 더 많은 형식을 바꿀 수 있습니다)'))
+            ctx.warn.append('그림 %s(%s) 는 PNG 로 바꾸지 못해 원본 그대로 저장했습니다%s.' % (ref, ext, ' — 삽입 명령은 주석으로 막아 두었으니 PNG 로 바꾼 뒤 주석을 푸세요 (Inkscape·LibreOffice 로 바꿀 수 있습니다)' if ext in ('.wmf', '.emf', '.svg') else ' (Pillow 를 설치하면 더 많은 형식을 바꿀 수 있습니다)'))
     if frac and how: ctx.stats['img_cropped'] += 1
     ctx.stats['img_saved'] += 1
     ctx.image_info.append((ref, ext.lstrip('.'), len(raw), os.path.getsize(os.path.join(outdir, fn))))
@@ -555,10 +574,19 @@ def image_md(ctx, pic, p, frame_w=None):
     width, cm = image_width(ctx, pic, frame_w)
     ctx.image_sizes.append((ref, cm, width))
     md = '![%s](%s){width=%s}' % (image_caption(ctx, pic, p), path, width)
-    if path.lower().endswith(('.wmf', '.emf')):          # LaTeX 가 읽지 못하는 메타파일: 삽입 명령을 주석으로 막아 자리만 남긴다 (PNG 로 바꾼 뒤 주석을 풀면 된다)
+    if path.lower().endswith(('.wmf', '.emf', '.svg')):          # LaTeX 가 읽지 못하는 메타파일: 삽입 명령을 주석으로 막아 자리만 남긴다 (PNG 로 바꾼 뒤 주석을 풀면 된다)
         ctx.stats['img_metafile'] += 1
         return '<!-- %s -->' % md.replace('--', '- -')
     return md
+
+
+def ole_md(ctx, ole, p):
+    """OLE 개체(엑셀 차트 등)는 변환하지 못한다. 캡션과 함께 자리만 주석으로 남기고 경고한다."""
+    ctx.stats['ole'] += 1
+    ref = ole.get('binaryItemIDRef') or '?'
+    cap = image_caption(ctx, ole, p)
+    ctx.warn.append('OLE 개체 %s 는 변환하지 못했습니다 (자리만 주석으로 남김%s). 한글에서 그림(PNG·PDF)으로 내보내 넣으세요.' % (ref, ': ' + cap if cap else ''))
+    return '<!-- OLE 개체 %s (변환 안 됨)%s -->' % (ref, ': ' + cap.replace('--', '- -') if cap else '')
 
 
 # ===================== 인라인 / 블록 =====================
@@ -621,6 +649,7 @@ def para_parts(ctx, p):
                 if ctx.in_note and o is not None and int(o.get('width') or 0) <= 2400 and int(o.get('height') or 0) <= 1500:
                     ctx.stats['note_icon'] += 1; continue        # 미주 번호 곁의 '정답' 딱지 같은 작은 그림
                 parts.append(('b', image_md(ctx, ch, p)))
+            elif tag == 'ole': parts.append(('b', ole_md(ctx, ch, p)))
             elif tag == 'tbl': parts.append(('b', table(ctx, ch)))
             elif tag in ('rect', 'container', 'connectLine', 'ellipse', 'line', 'polygon', 'curve', 'arc'):
                 s = shape(ctx, ch)
@@ -1644,6 +1673,7 @@ def main():
     ap.add_argument('--no-inkscape', action='store_true', help='Inkscape 가 있어도 WMF·EMF 변환에 쓰지 않는다')
     ap.add_argument('--imagemagick', metavar='경로', default='', help='WMF·EMF 를 PNG 로 바꿀 ImageMagick 7 의 magick 실행 파일 (Inkscape 가 없거나 실패했을 때 씀. 기본: PATH 와 Windows 설치 위치에서 찾음. convert 는 쓰지 않음)')
     ap.add_argument('--no-imagemagick', action='store_true', help='ImageMagick 이 있어도 WMF·EMF 변환에 쓰지 않는다')
+    ap.add_argument('--metafile-format', choices=('pdf', 'png'), default='pdf', help='WMF·EMF·SVG 를 Inkscape 로 바꿀 때의 형식 (기본 pdf: 벡터 그대로라 해상도 손실이 없다. 잘라내기가 있는 그림과 ImageMagick 변환은 png)')
     ap.add_argument('--inkscape-timeout', type=int, default=60, help='그림 하나당 Inkscape·magick 제한 시간(초, 기본 60)')
     ap.add_argument('--no-pillow', action='store_true', help='Pillow 가 있어도 쓰지 않는다 (24비트 BMP 는 표준 라이브러리로 변환)')
     ap.add_argument('--no-crop', dest='crop', action='store_false', help='hwpx 의 그림 잘라내기 정보를 무시한다')

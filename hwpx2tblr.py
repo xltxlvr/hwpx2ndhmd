@@ -11,7 +11,7 @@
 import sys, os, re, json, zipfile, argparse, collections, math, posixpath, unicodedata
 import xml.etree.ElementTree as ET
 
-__version__ = '0.0.22'
+__version__ = '0.0.23'
 
 PN = 'http://www.hancom.co.kr/hwpml/2011/paragraph'
 HN = 'http://www.hancom.co.kr/hwpml/2011/head'
@@ -132,7 +132,7 @@ def pic_latex(doc, pic, path):
         return (hu(e.get(attr), 10 ** 7) or 0) if e is not None else 0
     w = dim('sz', 'width') or dim('curSz', 'width') or dim('orgSz', 'width')
     h = dim('sz', 'height') or dim('curSz', 'height') or dim('orgSz', 'height')
-    if path.lower().endswith(('.wmf', '.emf')):               # LaTeX 가 읽지 못하는 메타파일: 그림 자리만 테두리 상자로 남긴다 (PNG 로 바꾼 뒤 \includegraphics 로 바꾸면 된다)
+    if path.lower().endswith(('.wmf', '.emf', '.svg')):               # LaTeX 가 읽지 못하는 메타파일: 그림 자리만 테두리 상자로 남긴다 (PNG 로 바꾼 뒤 \includegraphics 로 바꾸면 된다)
         doc.warn.append('그림 %s 는 LaTeX 가 읽지 못하는 형식이라 자리 표시 상자로 대신했습니다' % path)
         wm = (w * HU_MM * doc.pic_scale) if w else None
         wx = (r'\dimexpr\ifdim %.1fmm>\linewidth\linewidth\else %.1fmm\fi-2\fboxsep-2\fboxrule\relax' % (wm, wm)) if wm else r'\dimexpr0.9\linewidth-2\fboxsep-2\fboxrule\relax'

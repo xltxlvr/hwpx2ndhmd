@@ -2,7 +2,7 @@
 
 한글(HWP) 문서 `.hwpx`를 (ndh)md 로 바꾸는 도구입니다. [ndhmd4tex](https://github.com/xltxlvr/ndhmd4tex)으로 PDF를 만드는 작업의 앞단으로 쓰려고 만들었습니다.
 
-**버전 0.0.58** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
+**버전 0.0.60** — 프로토타입입니다. 몇 가지 문서(수학 학습지, 시험지, 고전 수필 모음)로 다듬은 것이라, 다른 종류의 문서에서는 어색한 결과가 나올 수 있습니다.
 
 ## 하는 일
 
@@ -18,7 +18,7 @@ hwpx 는 zip 안에 XML 이 들어 있는 형식입니다. 이 도구는 그 XML
 
 ## 요구 사항
 
-- Python 3 (0.0.58 는 Python 3.13 에서 시험했습니다)
+- Python 3 (0.0.60 는 Python 3.13 에서 시험했습니다)
 - 표준 라이브러리만으로 동작합니다.
 - [Pillow](https://python-pillow.org/)는 있으면 씁니다. 없어도 24비트 BMP 는 순수 파이썬으로 PNG 로 바꿉니다. 그 밖의 BMP 는 원본 그대로 저장하고 경고합니다(`--no-pillow`로 Pillow 를 쓰지 않게 할 수 있습니다).
 
@@ -182,7 +182,7 @@ python hwpx2ndhmd.py --version
 - **각주·미주 안에는 표를 둘 수 없습니다.** 각주 안의 표는 행마다 한 문단의 글로 바꾸므로 표 모양은 사라집니다(칸은 ` / `로 이음). 필요하면 그 부분을 직접 고쳐 쓰십시오.
 - **각주·미주 안의 문단은 빈 줄로 나눌 수 없습니다.** 문단 경계는 `\\`(줄바꿈)로 나타내므로 문단 사이 간격이나 들여쓰기는 사라집니다.
 - **각주·미주 안의 인용문은 `quote`만 됩니다.** 글상자 같은 것이 각주 안에 있으면 `quote`로 냅니다. 문단이 여럿이어도 `quotation`을 쓰지 않습니다(ndhmd4tex 의 `footnote_envs` 에 `quotation`을 넣으면 고쳐 쓸 수 있습니다).
-- **WMF·EMF 그림은 LaTeX 이 읽지 못합니다.** 그래서 PNG 로 바꾸려고 시도하며, 먼저 [Inkscape](https://inkscape.org/)를 명령행으로 부르고(`--inkscape 경로`, PATH, Windows 설치 위치 순으로 찾습니다), 안 되면 ImageMagick 7 의 `magick` 으로 시도합니다(`convert` 는 쓰지 않습니다). 둘 다 안 되면 원본은 그대로 저장하고, 본문의 삽입 명령은 `<!-- ![…](image2.wmf){…} -->` 로 주석을 걸어 자리만 남깁니다(PNG 로 바꾼 뒤 주석을 풀면 됩니다). 표 칸 속 그림은 같은 크기의 `[그림 파일이름]` 테두리 상자가 됩니다.
+- **WMF·EMF·SVG 그림은 LaTeX 가 읽지 못합니다.** 그래서 [Inkscape](https://inkscape.org/)를 명령행으로 불러(`--inkscape 경로`, PATH, Windows 설치 위치 순으로 찾습니다) **벡터 PDF** 로 바꾸고, 그 PDF 를 그림으로 넣습니다(`\includegraphics` 가 그대로 읽으며 해상도 손실이 없습니다). Inkscape 가 없거나 실패하면 ImageMagick 7 의 `magick` 으로 PNG 를 만듭니다(`convert` 는 쓰지 않습니다). 잘라내기가 있는 그림은 PDF 로는 자를 수 없어 PNG 로 만듭니다. `--metafile-format png` 로 항상 PNG 를 고를 수도 있습니다. 모두 안 되면 원본은 그대로 저장하고, 본문의 삽입 명령은 `<!-- ![…](image2.wmf){…} -->` 로 주석을 걸어 자리만 남깁니다. 표 칸 속 그림은 같은 크기의 `[그림 파일이름]` 테두리 상자가 됩니다.
   - **Windows** 의 ImageMagick 은 WMF 를 처리할 수 있어서, 설치되어 있으면 별도 설정 없이 변환됩니다. Windows 에서도 Inkscape 를 쓸 수 있습니다.
   - **macOS·Linux** 의 ImageMagick 은 보통 WMF 를 처리하지 못합니다. Inkscape 를 설치하고 `--inkscape 경로` 로 알려 주세요(예: `--inkscape /usr/bin/inkscape`, macOS 는 `/Applications/Inkscape.app/Contents/MacOS/inkscape`). PATH 에 있으면 생략해도 찾습니다.
   - **해상도는 만족스럽지 않을 수 있습니다.** WMF 는 원래 벡터 그림이지만 변환 방법에 따라 해상도가 낮게 나올 수 있고, ImageMagick 의 `-density` 로도 눈에 띄게 나아지지 않았다는 보고가 있습니다. 해상도가 중요하면 Inkscape 를 쓰거나 원본 그림을 따로 PNG·SVG·PDF 로 내보내 바꿔 넣으세요.
